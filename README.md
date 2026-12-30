@@ -54,6 +54,20 @@ data accumulation).
 > idempotent loading, validation against ground truth, and disciplined data-quality
 > handling.
 
+## How I Used AI
+
+I built this project solo, using Claude Code.
+
+**My call: compute delay from the schedule.** MTA's feed reports delay for only the
+L line. Instead of shipping "100% on time" for the other 29 lines, I worked out the
+delay calculation myself: predicted arrival minus scheduled arrival. That became the
+method in `stg_trip_updates`.
+
+**Found together with Claude.** Validating that method against the L line, Claude
+and I found three data defects: a ~176x prediction-history inflation, a 4-hour
+timezone offset, and a past-midnight schedule bias. See
+[`KNOWN_CHARACTERISTICS.md`](./KNOWN_CHARACTERISTICS.md).
+
 ## The Problem
 
 MTA publishes live feeds every 30 seconds but no historical per-station reliability data exists. There is no equivalent of flight-delay statistics for the subway.
