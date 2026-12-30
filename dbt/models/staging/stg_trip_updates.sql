@@ -104,7 +104,7 @@ final as (
     select
         *,
         (predicted_arrival_unix - scheduled_arrival_unix) as delay_computed,
-        case when dayofweek(service_date_ny) in (1,7) then 'weekend' else 'weekday' end as day_type,
+        case when dayofweekiso(service_date_ny) in (6,7) then 'weekend' else 'weekday' end as day_type,
         case
             when event_hour between 7  and 9  then 'am_peak'
             when event_hour between 17 and 19 then 'pm_peak'

@@ -639,7 +639,7 @@ Run every container on one machine. Requires 8GB+ RAM and the machine must stay 
 python -m venv .venv
 
 # Mac / Linux
-source .venv/Scripts/activate
+source .venv/bin/activate
 
 # Windows
 .venv\Scripts\activate
@@ -663,7 +663,7 @@ Fill in all sections using the same variable descriptions from Approach 1 above.
 
 ```bash
 docker compose build
-doocker compose up -d
+docker compose up -d
 
 # 16 Partitions on default to match 16 tasks for Spark
 
@@ -779,7 +779,7 @@ gh workflow run daily_snowflake_load.yml -f ds=2026-05-13
 | Single checkpoint | Cold path only | No hot path means no dual checkpoint complexity |
 | Cold-path writer | Spark native `writeStream.format("parquet")` | Efficient columnar format, partitioned by date for Snowflake loading |
 | Orchestration | GitHub Actions | Free, no containers, pulls code from GitHub, runs in cloud |
-| Deduplication | `DISTINCT` in Snowflake | Handles rare at-least-once reprocessing without complex upsert logic |
+| Deduplication | `row_number()` window in dbt staging | Keeps only the final prediction per (`trip_id`, `stop_id`, `service_date_ny`), so mart counts are real arrivals, not ~176 predictions each |
 
 ---
 

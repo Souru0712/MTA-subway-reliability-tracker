@@ -13,12 +13,35 @@ sources:
 models:
   - name: stg_trip_updates
     description: >
-      Typed, bounds-filtered trip updates. Delay source of truth is the MTA
-      feed's delay_seconds. Adds consistent time dimensions (day_type,
-      time_period) so every mart slices identically.
+      Typed, bounds-filtered trip updates, deduplicated with row_number() to the
+      final prediction per (trip_id, stop_id, service_date_ny). Delay source of
+      truth is delay_computed (predicted minus scheduled arrival); the MTA feed's
+      own value is kept only as delay_feed. Adds consistent time dimensions
+      (day_type, time_period) so every mart slices identically.
     columns:
-      - name: delay_seconds
-        description: MTA-calculated seconds behind schedule. Negative = early. Bounds [-3600, 7200].
+      - name: route_id
+        data_tests:
+          - not_null
+      - name: service_date_ny
+        description: New York calendar date of the predicted arrival (UTC epoch converted to America/New_York). Part of the dedup key.
+        data_tests:
+          - not_null
+      - name: delay_computed
+        description: Analytic delay in seconds, predicted arrival minus scheduled arrival. Negative = early. Bounds [-3600, 7200].
+        data_tests:
+          - not_null
+      - name: delay_feed
+        description: The MTA feed's delay_seconds. Populated only for the L (other lines report 0). Reference only, never the analytic delay.
+      - name: day_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [weekday, weekend]
+      - name: time_period
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [am_peak, midday, pm_peak, evening, overnight]
 
   - name: stg_alerts
     description: >
@@ -29,6 +52,13 @@ models:
     description: >
       The baseline spine. Reliability by week x route x day_type x time_period.
       Percentiles are primary; on_time_pct is derived with a named 60s threshold.
+    columns:
+      - name: arrivals
+        description: Count of deduplicated train arrivals in the bucket. Buckets under 30 are excluded.
+      - name: on_time_pct_le_60s
+        description: Percent of arrivals with delay_computed <= 60 seconds. Early arrivals count as on time.
+      - name: major_delay_pct_gt_300s
+        description: Percent of arrivals with delay_computed > 300 seconds.
 
   - name: mart_alert_delay_correlation
     description: >

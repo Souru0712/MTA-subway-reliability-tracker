@@ -1,8 +1,9 @@
 -- validate_delay_seconds.sql
 -- ONE-TIME VALIDATION. Not a dbt model, not a production path. Run once on a
 -- sample to confirm the feed's delay_seconds agrees with a schedule-derived
--- delay, record the agreement, then never run again. Production marts read
--- delay_seconds directly.
+-- delay, record the agreement, then never run again. Production marts do NOT read
+-- delay_seconds: they read delay_computed (schedule-derived) from stg_trip_updates.
+-- The feed's value survives there only as delay_feed, for reference on the L.
 --
 -- TIMEZONE FIX (why it's here, not a comment):
 --   MTA GTFS static schedule times are America/New_York local (EDT = UTC-4 in

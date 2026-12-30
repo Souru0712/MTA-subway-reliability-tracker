@@ -21,9 +21,9 @@
 --     60 min will be under-detected; this is the stated limit of the lead-time claim.
 
 with trips as (
-    select route_id, event_time, delay_seconds, time_period, day_type
+    select route_id, event_time, delay_computed, time_period, day_type
     from {{ ref('stg_trip_updates') }}
-    where delay_seconds is not null
+    where delay_computed is not null
 ),
 
 alerts as (
@@ -42,9 +42,9 @@ during_alert as (
         a.alert_id,
         a.route_id,
         a.effect,
-        count(t.delay_seconds)                                                as n_during,
-        round(percentile_cont(0.50) within group (order by t.delay_seconds), 1) as p50_during,
-        round(avg(t.delay_seconds), 1)                                        as avg_during
+        count(t.delay_computed)                                                as n_during,
+        round(percentile_cont(0.50) within group (order by t.delay_computed), 1) as p50_during,
+        round(avg(t.delay_computed), 1)                                        as avg_during
     from alerts a
     join trips t
       on t.route_id = a.route_id
@@ -58,7 +58,7 @@ during_alert as (
 trips_flagged as (
     select
         t.route_id,
-        t.delay_seconds,
+        t.delay_computed,
         case when exists (
             select 1 from alerts a
             where a.route_id = t.route_id
@@ -72,8 +72,8 @@ baseline as (
     select
         route_id,
         count(*)                                                              as n_baseline,
-        round(percentile_cont(0.50) within group (order by delay_seconds), 1) as p50_baseline,
-        round(avg(delay_seconds), 1)                                          as avg_baseline
+        round(percentile_cont(0.50) within group (order by delay_computed), 1) as p50_baseline,
+        round(avg(delay_computed), 1)                                          as avg_baseline
     from trips_flagged
     where in_alert = 0
     group by route_id
@@ -94,7 +94,7 @@ pre_alert as (
       on t.route_id = a.route_id
      and t.event_time >= dateadd('minute', -60, a.active_start_ts)
      and t.event_time <  a.active_start_ts
-     and t.delay_seconds > b.p50_baseline
+     and t.delay_computed > b.p50_baseline
     group by a.alert_id, a.route_id, a.active_start_ts, b.p50_baseline
 )
 
